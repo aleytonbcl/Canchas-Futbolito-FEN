@@ -3,19 +3,6 @@ Monitor de Canchas Futbolito - FEN UChile
 ==========================================
 Revisa cada 10 minutos si hay cupos disponibles en canchas de futbolito.
 Cuando encuentra cupos, manda un email de alerta.
-
-SETUP:
-1. pip install requests beautifulsoup4
-2. Edita la sección CONFIGURACIÓN con tus datos
-3. Para el email, necesitas habilitar "Contraseñas de aplicación" en Gmail:
-   https://myaccount.google.com/apppasswords
-4. Corre el script: python monitor_futbolito.py
-
-Para que corra en segundo plano (Windows):
-   pythonw monitor_futbolito.py
-
-Para que corra en segundo plano (Mac/Linux):
-   nohup python monitor_futbolito.py &
 """
 
 import requests
@@ -27,9 +14,6 @@ import time
 import logging
 from datetime import datetime
 
-# ─────────────────────────────────────────
-#  CONFIGURACIÓN — edita esto con tus datos
-# ─────────────────────────────────────────
 
 import os
 
@@ -39,9 +23,7 @@ EMAIL_ORIGEN     = os.environ.get("EMAIL_ORIGEN", "")
 EMAIL_PASS       = os.environ.get("EMAIL_PASS", "")
 EMAIL_DESTINO = "aleytonb@fen.uchile.cl, vramirezv@fen.uchile.cl"
 INTERVALO_MINUTOS = 10
-# ─────────────────────────────────────────
-#  NO TOCAR LO QUE SIGUE
-# ─────────────────────────────────────────
+
 
 URL_LOGIN      = "https://docenciaweb.fen.uchile.cl/"
 URL_CANCHAS    = "https://docenciaweb.fen.uchile.cl/ActividadExtracurricular/ActividadesDeportivas"
@@ -58,15 +40,15 @@ log = logging.getLogger(__name__)
 
 
 def hacer_login(session: requests.Session) -> bool:
-    """Hace login en docenciaweb y devuelve True si fue exitoso."""
+    """.."""
     try:
-        # Primero carga la página para obtener cookies y posible token CSRF
+        # 
         resp = session.get(URL_LOGIN, timeout=15)
         resp.raise_for_status()
 
         soup = BeautifulSoup(resp.text, "html.parser")
 
-        # Busca token CSRF si existe (algunos formularios lo incluyen)
+        # 
         payload = {
             "username": DOCENCIAWEB_USER,
             "password": DOCENCIAWEB_PASS,
@@ -75,7 +57,7 @@ def hacer_login(session: requests.Session) -> bool:
         if csrf:
             payload[csrf["name"]] = csrf.get("value", "")
 
-        # Busca la acción del formulario
+        # 
         form = soup.find("form")
         action = URL_LOGIN
         if form and form.get("action"):
@@ -86,7 +68,7 @@ def hacer_login(session: requests.Session) -> bool:
         resp2 = session.post(action, data=payload, timeout=15)
         resp2.raise_for_status()
 
-        # Verifica si el login fue exitoso buscando texto que solo aparece al estar logueado
+        # 
         if "Cerrar Sesión" in resp2.text or "logout" in resp2.text.lower() or "Mis Cursos" in resp2.text:
             log.info("Login exitoso ✓")
             return True
