@@ -37,7 +37,7 @@ DOCENCIAWEB_USER = os.environ.get("DOCENCIAWEB_USER", "")
 DOCENCIAWEB_PASS = os.environ.get("DOCENCIAWEB_PASS", "")
 EMAIL_ORIGEN     = os.environ.get("EMAIL_ORIGEN", "")
 EMAIL_PASS       = os.environ.get("EMAIL_PASS", "")
-EMAIL_DESTINO    = "aleytonb@fen.uchile.cl"
+EMAIL_DESTINO = "aleytonb@fen.uchile.cl, vramirezv@fen.uchile.cl"
 INTERVALO_MINUTOS = 10
 # ─────────────────────────────────────────
 #  NO TOCAR LO QUE SIGUE
