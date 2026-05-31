@@ -1,0 +1,28 @@
+name: Monitor Futbolito FEN
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'  # cada 10 minutos
+  workflow_dispatch:         # permite correrlo manualmente
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests beautifulsoup4
+
+      - name: Run monitor
+        env:
+          DOCENCIAWEB_USER: ${{ secrets.DOCENCIAWEB_USER }}
+          DOCENCIAWEB_PASS: ${{ secrets.DOCENCIAWEB_PASS }}
+          EMAIL_ORIGEN: ${{ secrets.EMAIL_ORIGEN }}
+          EMAIL_PASS: ${{ secrets.EMAIL_PASS }}
+        run: python monitor_futbolito.py
