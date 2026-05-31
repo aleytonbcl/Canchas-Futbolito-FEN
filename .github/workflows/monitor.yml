@@ -2,8 +2,10 @@ name: Monitor Futbolito FEN
 
 on:
   schedule:
-    - cron: '*/10 * * * *'  # cada 10 minutos
-  workflow_dispatch:         # permite correrlo manualmente
+    - cron: '*/10 * * * *'
+  push:
+    branches: [main]
+  workflow_dispatch:
 
 jobs:
   monitor:
