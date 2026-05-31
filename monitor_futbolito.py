@@ -241,18 +241,8 @@ def revisar_una_vez() -> None:
 def main():
     log.info("=" * 50)
     log.info("Monitor Futbolito FEN — Iniciado")
-    log.info(f"Revisando cada {INTERVALO_MINUTOS} minutos")
     log.info("=" * 50)
-
-    while True:
-        try:
-            revisar_una_vez()
-        except Exception as e:
-            log.error(f"Error inesperado: {e}")
-
-        log.info(f"Próxima revisión en {INTERVALO_MINUTOS} minutos...")
-        time.sleep(INTERVALO_MINUTOS * 60)
-
+    revisar_una_vez()
 
 if __name__ == "__main__":
     main()
