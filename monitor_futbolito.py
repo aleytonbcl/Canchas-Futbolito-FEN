@@ -31,20 +31,14 @@ from datetime import datetime
 #  CONFIGURACIÓN — edita esto con tus datos
 # ─────────────────────────────────────────
 
-DOCENCIAWEB_USER = "aleytonb"        # ej: "aleytonb"
-DOCENCIAWEB_PASS = "220506Aa7"     # contraseña de docenciaweb
+import os
 
-# Email desde el que se manda la alerta (necesita ser Gmail)
-EMAIL_ORIGEN      = "agustin.leyton.b@gmail.com"
-EMAIL_PASS        = "hztd rbpm ggzw uosx"  # Contraseña de aplicación Gmail (no tu contraseña normal)
-                                            # Créala en: myaccount.google.com/apppasswords
-
-# Email donde quieres recibir la alerta
-EMAIL_DESTINO     = "aleytonb@fen.uchile.cl"
-
-# Cuántos minutos esperar entre cada revisión
+DOCENCIAWEB_USER = os.environ.get("DOCENCIAWEB_USER", "")
+DOCENCIAWEB_PASS = os.environ.get("DOCENCIAWEB_PASS", "")
+EMAIL_ORIGEN     = os.environ.get("EMAIL_ORIGEN", "")
+EMAIL_PASS       = os.environ.get("EMAIL_PASS", "")
+EMAIL_DESTINO    = "aleytonb@fen.uchile.cl"
 INTERVALO_MINUTOS = 10
-
 # ─────────────────────────────────────────
 #  NO TOCAR LO QUE SIGUE
 # ─────────────────────────────────────────
