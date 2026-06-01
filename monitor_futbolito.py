@@ -224,7 +224,13 @@ def main():
     log.info("=" * 50)
     log.info("Monitor Futbolito FEN — Iniciado")
     log.info("=" * 50)
-    revisar_una_vez()
+    
+    for i in range(25):
+        log.info(f"Revisión {i+1} de 25")
+        revisar_una_vez()
+        if i < 24:
+            log.info("Esperando 10 minutos...")
+            time.sleep(600)
 
 if __name__ == "__main__":
     main()
