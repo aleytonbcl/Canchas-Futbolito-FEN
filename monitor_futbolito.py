@@ -225,10 +225,10 @@ def main():
     log.info("Monitor Futbolito FEN — Iniciado")
     log.info("=" * 50)
     
-    for i in range(25):
-        log.info(f"Revisión {i+1} de 25")
+    for i in range(33):
+        log.info(f"Revisión {i+1} de 33")
         revisar_una_vez()
-        if i < 24:
+        if i < 32:
             log.info("Esperando 10 minutos...")
             time.sleep(600)
 
