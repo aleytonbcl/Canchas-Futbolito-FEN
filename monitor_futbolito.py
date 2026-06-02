@@ -221,16 +221,15 @@ def revisar_una_vez() -> None:
 
 
 def main():
-    log.info("=" * 50)
-    log.info("Monitor Futbolito FEN — Iniciado")
-    log.info("=" * 50)
-    
-    for i in range(33):
-        log.info(f"Revisión {i+1} de 33")
-        revisar_una_vez()
-        if i < 32:
-            log.info("Esperando 10 minutos...")
-            time.sleep(600)
+    log.info("Enviando email de prueba...")
+    canchas_prueba = [{
+        "actividad": "Uso CANCHA FUTBOLITO 6x6",
+        "dia": "08-06-2026",
+        "horario": "09:30 a 10:30",
+        "cupos": 2
+    }]
+    enviar_email(canchas_prueba)
+    log.info("Listo.")
 
 if __name__ == "__main__":
     main()
