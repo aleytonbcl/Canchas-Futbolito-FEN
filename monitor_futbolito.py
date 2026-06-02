@@ -188,7 +188,8 @@ def enviar_email(canchas: list[dict]) -> None:
 
         with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
             server.login(EMAIL_ORIGEN, EMAIL_PASS)
-            server.sendmail(EMAIL_ORIGEN, EMAIL_DESTINO, msg.as_string())
+            destinatarios = [e.strip() for e in EMAIL_DESTINO.split(",")]
+            server.sendmail(EMAIL_ORIGEN, destinatarios, msg.as_string())
 
         log.info(f"Email enviado a {EMAIL_DESTINO} ✓")
 
