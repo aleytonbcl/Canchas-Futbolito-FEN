@@ -27,4 +27,5 @@ jobs:
           DOCENCIAWEB_PASS: ${{ secrets.DOCENCIAWEB_PASS }}
           EMAIL_ORIGEN: ${{ secrets.EMAIL_ORIGEN }}
           EMAIL_PASS: ${{ secrets.EMAIL_PASS }}
+          EMAIL_DESTINO: ${{ secrets.EMAIL_DESTINO }}
         run: python monitor_futbolito.py
