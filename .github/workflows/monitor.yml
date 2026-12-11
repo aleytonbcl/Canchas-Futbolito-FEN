@@ -1,21 +1,29 @@
 name: Monitor Futbolito FEN
 
 on:
+  # Respaldo: si la cadena se corta, el cron la vuelve a encender
   schedule:
-     - cron: '0,10,20,30,40,50 * * * *'
-  push:
-     branches: [main]
+    - cron: '0 */3 * * *'
   workflow_dispatch:
 
-  
+permissions:
+  actions: write   # para lanzar la siguiente corrida
+  contents: write  # para guardar historial.csv en el repo
+
+# Nunca dos corridas a la vez
+concurrency:
+  group: monitor-futbolito
+  cancel-in-progress: false
+
 jobs:
   monitor:
     runs-on: ubuntu-latest
+    timeout-minutes: 355
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
@@ -29,4 +37,27 @@ jobs:
           EMAIL_ORIGEN: ${{ secrets.EMAIL_ORIGEN }}
           EMAIL_PASS: ${{ secrets.EMAIL_PASS }}
           EMAIL_DESTINO: ${{ secrets.EMAIL_DESTINO }}
+          INTERVALO_MINUTOS: '2'
+          DURACION_MINUTOS: '340'
         run: python monitor_futbolito.py
+
+      # Guarda el historial en el repo antes de lanzar la siguiente corrida
+      - name: Guardar historial
+        if: always()
+        run: |
+          git config user.name "monitor-futbolito"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add historial.csv 2>/dev/null || exit 0
+          git diff --cached --quiet && exit 0
+          git commit -m "Historial de cupos"
+          for i in 1 2 3; do
+            git pull --rebase && git push && exit 0
+            sleep 5
+          done
+
+      # Al terminar (bien o mal), lanza la siguiente corrida
+      - name: Lanzar la siguiente corrida
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run monitor.yml --ref ${{ github.ref_name }}
