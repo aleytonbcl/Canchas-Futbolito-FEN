@@ -1,8 +1,10 @@
 """
 Monitor de Canchas Futbolito - FEN UChile
 ==========================================
-Revisa cada 10 minutos si hay cupos disponibles en canchas de futbolito.
-Cuando encuentra cupos, manda un email de alerta.
+Revisa cada 2 minutos si hay cupos de futbolito y manda un email cuando
+aparece uno nuevo. Anota en historial.csv cuándo aparece y se ocupa
+cada cupo. Cada corrida dura ~5h40m; al terminar, el workflow
+lanza la siguiente, así que queda vigilando todo el día.
 """
 
 import requests
@@ -16,14 +18,22 @@ from datetime import datetime
 
 
 import os
+import csv
+from zoneinfo import ZoneInfo
 
 DOCENCIAWEB_USER = os.environ.get("DOCENCIAWEB_USER", "")
 DOCENCIAWEB_PASS = os.environ.get("DOCENCIAWEB_PASS", "")
 EMAIL_ORIGEN     = os.environ.get("EMAIL_ORIGEN", "")
 EMAIL_PASS       = os.environ.get("EMAIL_PASS", "")
 EMAIL_DESTINO    = os.environ.get("EMAIL_DESTINO", "")
-INTERVALO_MINUTOS = 10
+INTERVALO_MINUTOS = int(os.environ.get("INTERVALO_MINUTOS", "2"))
+DURACION_MINUTOS  = int(os.environ.get("DURACION_MINUTOS", "340"))  # 5h40m, bajo el límite de 6h
 
+
+ARCHIVO_HISTORIAL = "historial.csv"
+COLUMNAS = ["fecha_hora", "evento", "actividad", "dia", "dia_semana", "horario", "cupos"]
+DIAS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
+TZ = ZoneInfo("America/Santiago")
 
 URL_LOGIN      = "https://docenciaweb.fen.uchile.cl/"
 URL_CANCHAS    = "https://docenciaweb.fen.uchile.cl/ActividadExtracurricular/ActividadesDeportivas"
@@ -197,8 +207,58 @@ def enviar_email(canchas: list[dict]) -> None:
         log.error(f"Error al enviar email: {e}")
 
 
+# ───────────── Historial ─────────────
+
+def clave(c: dict) -> tuple:
+    return (c["actividad"], c["dia"], c["horario"])
+
+
+def dia_semana(dia: str) -> str:
+    try:
+        return DIAS[datetime.strptime(dia, "%d-%m-%Y").weekday()]
+    except ValueError:
+        return ""
+
+
+def cargar_abiertas() -> set:
+    """Cupos cuyo último evento en el historial es 'aparecio' (siguen disponibles)."""
+    abiertas = set()
+    if not os.path.exists(ARCHIVO_HISTORIAL):
+        return abiertas
+    with open(ARCHIVO_HISTORIAL, encoding="utf-8", newline="") as f:
+        for fila in csv.DictReader(f):
+            k = (fila["actividad"], fila["dia"], fila["horario"])
+            if fila["evento"] == "aparecio":
+                abiertas.add(k)
+            else:
+                abiertas.discard(k)
+    return abiertas
+
+
+def anotar(evento: str, c: dict) -> None:
+    nuevo = not os.path.exists(ARCHIVO_HISTORIAL)
+    with open(ARCHIVO_HISTORIAL, "a", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=COLUMNAS)
+        if nuevo:
+            w.writeheader()
+        w.writerow({
+            "fecha_hora": datetime.now(TZ).strftime("%Y-%m-%d %H:%M"),
+            "evento":     evento,
+            "actividad":  c["actividad"],
+            "dia":        c["dia"],
+            "dia_semana": dia_semana(c["dia"]),
+            "horario":    c["horario"],
+            "cupos":      c.get("cupos", 0),
+        })
+
+
+# Cupos disponibles en la revisión anterior. Parte con lo que dejó la corrida
+# anterior, así no se repite el correo ni el registro al empezar una corrida nueva.
+disponibles: dict = {k: {"actividad": k[0], "dia": k[1], "horario": k[2]} for k in cargar_abiertas()}
+
+
 def revisar_una_vez() -> None:
-    """Hace una revisión completa: login → scraping → notificación si hay cupos."""
+    """Login → lee la tabla → avisa y anota lo que cambió."""
     log.info("Iniciando revisión...")
 
     with requests.Session() as session:
@@ -211,27 +271,50 @@ def revisar_una_vez() -> None:
             return
 
         canchas = buscar_canchas_disponibles(session)
+        actuales = {clave(c): c for c in canchas}
 
-        if canchas:
-            log.info(f"¡{len(canchas)} cancha(s) disponible(s) encontrada(s)!")
-            for c in canchas:
+        nuevas = [c for k, c in actuales.items() if k not in disponibles]
+        ocupadas = [c for k, c in disponibles.items() if k not in actuales]
+
+        for c in ocupadas:
+            log.info(f"  ✗ Se ocupó: {c['dia']} | {c['horario']}")
+            anotar("se_ocupo", c)
+
+        if nuevas:
+            log.info(f"¡{len(nuevas)} cancha(s) nueva(s)!")
+            for c in nuevas:
                 log.info(f"  → {c['actividad']} | {c['dia']} | {c['horario']} | {c['cupos']} cupo(s)")
-            enviar_email(canchas)
+                anotar("aparecio", c)
+            enviar_email(nuevas)
+        elif canchas:
+            log.info(f"Sin novedades ({len(canchas)} cancha(s) con cupo ya avisada(s))")
         else:
             log.info("Sin cupos disponibles por ahora")
+
+        disponibles.clear()
+        disponibles.update(actuales)
 
 
 def main():
     log.info("=" * 50)
-    log.info("Monitor Futbolito FEN — Iniciado")
+    log.info(f"Monitor Futbolito FEN — cada {INTERVALO_MINUTOS} min por {DURACION_MINUTOS} min")
     log.info("=" * 50)
-    
-    for i in range(35):
-        log.info(f"Revisión {i+1} de 35")
-        revisar_una_vez()
-        if i < 34:
-            log.info("Esperando 10 minutos...")
-            time.sleep(600)
+
+    fin = time.time() + DURACION_MINUTOS * 60
+    n = 0
+    while True:
+        n += 1
+        log.info(f"Revisión {n}")
+        try:
+            revisar_una_vez()
+        except Exception as e:
+            log.error(f"Error en la revisión: {e}")
+        if time.time() + INTERVALO_MINUTOS * 60 > fin:
+            break
+        time.sleep(INTERVALO_MINUTOS * 60)
+
+    log.info("Fin de esta corrida; el workflow lanza la siguiente.")
+
 
 if __name__ == "__main__":
     main()
